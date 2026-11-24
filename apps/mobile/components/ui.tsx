@@ -1,9 +1,12 @@
 import { ComponentProps, ReactNode, Ref, useState } from "react";
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from "react-native";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, fonts, SCREEN_MARGIN } from "../lib/theme";
+import { bridge, BRIDGE_MARGIN, colors, fonts, SCREEN_MARGIN, type } from "../lib/theme";
+
+// The ink ring is the focus state, so hide the browser's own focus ring on web. React Native's types don't allow "none".
+const noWebOutline = (Platform.OS === "web" ? { outlineStyle: "none" } : {}) as object;
 
 export type TextInputHandle = React.ComponentRef<typeof TextInput>;
 
@@ -52,7 +55,12 @@ export function NavBar({ title, onBack, action, right }: NavBarProps) {
   );
 }
 
-export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+// Onboarding buttons and fields use the newer bridge tokens (see `bridge` in lib/theme.ts).
+
+// Filled accent, one per screen.
+// `fill` stretches it to its container, which the design allows inside sheets.
+// `compact` sizes it to its label, for a primary inside a row (7.2 add friend).
+export function PrimaryButton({ label, onPress, disabled, fill, compact }: { label: string; onPress: () => void; disabled?: boolean; fill?: boolean; compact?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -60,50 +68,59 @@ export function PrimaryButton({ label, onPress, disabled }: { label: string; onP
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[styles.primary, disabled && styles.primaryDisabled]}
+      style={[styles.primary, fill && styles.fill, compact && styles.compact, disabled && styles.primaryDisabled]}
     >
       <Text style={styles.primaryText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function TertiaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+// Ink hairline, can repeat down a list.
+export function SecondaryButton({ label, onPress, accessibilityLabel, quiet, disabled }: { label: string; onPress: () => void; accessibilityLabel?: string; quiet?: boolean; disabled?: boolean }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.tertiary}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.secondary, (quiet || disabled) && styles.secondaryQuiet]}
+    >
+      <Text style={[styles.secondaryText, (quiet || disabled) && styles.secondaryTextQuiet]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// Text only, low emphasis.
+export function TertiaryButton({ label, onPress, fill }: { label: string; onPress: () => void; fill?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.tertiary, fill && styles.fill]}>
       <Text style={styles.tertiaryText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function PlusIcon() {
-  return (
-    <View style={styles.plus}>
-      <View style={styles.plusHorizontal} />
-      <View style={styles.plusVertical} />
-    </View>
-  );
-}
-
-// Label above in mono, never as a placeholder. Focus puts a ring on the box.
+// Label above in mono, never as a placeholder. Focus puts an ink ring on the box.
 type FieldProps = Omit<ComponentProps<typeof TextInput>, "style"> & {
   label: string;
+  hideLabel?: boolean;
   inputRef?: Ref<TextInputHandle>;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Field({ label, inputRef, style, multiline, ...input }: FieldProps) {
+export function Field({ label, hideLabel, inputRef, style, multiline, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={[styles.field, style]}>
-      <Label>{label}</Label>
+      {hideLabel ? null : <Text style={type.monoSection}>{label}</Text>}
       <TextInput
         {...input}
         ref={inputRef}
         multiline={multiline}
         scrollEnabled={multiline ? false : undefined}
         accessibilityLabel={label}
-        placeholderTextColor={colors.muted}
-        selectionColor={colors.ink}
+        placeholderTextColor={bridge.labelSecondary}
+        selectionColor={bridge.labelPrimary}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         style={[styles.fieldBox, multiline && styles.fieldMultiline, focused && styles.fieldFocused]}
@@ -139,26 +156,60 @@ export function SearchBox(props: { placeholder: string; value: string; onChangeT
         accessibilityLabel={props.placeholder}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholderTextColor={colors.muted}
-        selectionColor={colors.ink}
+        placeholderTextColor={bridge.labelSecondary}
+        selectionColor={bridge.labelPrimary}
         style={styles.searchInput}
       />
     </View>
   );
 }
 
-// The shared onboarding layout: nav bar, big title, scrolling body and buttons pinned to the bottom.
-export function OnboardingScreen({ title, subtitle, onBack, footer, children }: { title: string; subtitle: string; onBack: () => void; footer: ReactNode; children?: ReactNode }) {
+// The onboarding top bar: just a back chevron. The Figma component can also show the step count as a title, but the
+// onboarding frames leave it blank.
+export function BackBar({ onBack }: { onBack: () => void }) {
+  return (
+    <View style={styles.backBar}>
+      <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={styles.backButton}>
+        <Image source={require("../assets/images/onboarding/chevron-left.svg")} style={styles.chevron} />
+      </Pressable>
+    </View>
+  );
+}
+
+// Buttons pinned to the bottom of an onboarding screen.
+export function OnboardingFooter({ children }: { children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.onboardingFooter, { paddingBottom: Math.max(insets.bottom, 40) }]}>{children}</View>;
+}
+
+// The shared onboarding layout: back chevron, big title, scrolling body and buttons pinned to the bottom.
+export function OnboardingScreen({
+  title,
+  subtitle,
+  onBack,
+  footer,
+  children,
+  bodyStyle,
+  subtitleStyle,
+}: {
+  title: string;
+  subtitle: string;
+  onBack: () => void;
+  footer: ReactNode;
+  children?: ReactNode;
+  bodyStyle?: StyleProp<ViewStyle>;
+  subtitleStyle?: ComponentProps<typeof Text>["style"];
+}) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingTop: insets.top }]}>
-      <NavBar onBack={onBack} />
-      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.onboardingBody}>
-        <Text style={styles.headline}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+    <KeyboardAvoidingView behavior="padding" style={[styles.onboardingScreen, { paddingTop: insets.top }]}>
+      <BackBar onBack={onBack} />
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={[styles.onboardingBody, bodyStyle]}>
+        <Text style={type.bigTitle}>{title}</Text>
+        <Text style={[styles.onboardingSubtitle, subtitleStyle]}>{subtitle}</Text>
         {children}
       </ScrollView>
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}>{footer}</View>
+      <OnboardingFooter>{footer}</OnboardingFooter>
     </KeyboardAvoidingView>
   );
 }
@@ -247,18 +298,40 @@ const styles = StyleSheet.create({
   primary: {
     width: 240,
     height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.ink,
+    paddingHorizontal: 32,
+    borderRadius: 999,
+    backgroundColor: bridge.accent,
     alignItems: "center",
     justifyContent: "center",
+  },
+  fill: {
+    width: "100%",
+  },
+  compact: {
+    width: undefined,
   },
   primaryDisabled: {
     opacity: 0.35,
   },
   primaryText: {
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    color: colors.background,
+    ...type.bodyRow,
+    color: bridge.accentOn,
+  },
+  secondary: {
+    height: 44,
+    paddingHorizontal: BRIDGE_MARGIN,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: bridge.borderStrong,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryQuiet: {
+    borderColor: bridge.separator,
+  },
+  secondaryText: type.bodyRow,
+  secondaryTextQuiet: {
+    color: bridge.labelSecondary,
   },
   tertiary: {
     width: 240,
@@ -267,51 +340,33 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   tertiaryText: {
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    color: colors.muted,
-  },
-  plus: {
-    width: 24,
-    height: 24,
-  },
-  plusHorizontal: {
-    position: "absolute",
-    top: 11,
-    width: 24,
-    height: 2,
-    backgroundColor: colors.muted,
-  },
-  plusVertical: {
-    position: "absolute",
-    left: 11,
-    width: 2,
-    height: 24,
-    backgroundColor: colors.muted,
+    ...type.bodyRow,
+    color: bridge.labelSecondary,
   },
   field: {
     gap: 8,
   },
   fieldBox: {
+    ...type.bodyRow,
     height: 52,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    // The frames draw the box as a pill (radius 34 on a 52pt box), though the component note says radius 8.
+    borderRadius: 26,
     borderWidth: 1,
     borderColor: "transparent",
-    backgroundColor: colors.surface,
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    color: colors.ink,
+    backgroundColor: bridge.bgSurface,
+    ...noWebOutline,
   },
   fieldMultiline: {
     height: undefined,
     minHeight: 160,
     paddingTop: 14,
     paddingBottom: 14,
+    borderRadius: 8,
     textAlignVertical: "top",
   },
   fieldFocused: {
-    borderColor: colors.ink,
+    borderColor: bridge.borderStrong,
   },
   fieldButtonBox: {
     justifyContent: "center",
@@ -325,7 +380,7 @@ const styles = StyleSheet.create({
     height: 44,
     paddingHorizontal: 14,
     borderRadius: 8,
-    backgroundColor: colors.surface,
+    backgroundColor: bridge.bgSurface,
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -335,16 +390,45 @@ const styles = StyleSheet.create({
     height: 16,
   },
   searchInput: {
+    ...type.bodyDefault,
     flex: 1,
     height: 44,
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    color: colors.ink,
+    ...noWebOutline,
+  },
+  backBar: {
+    height: 60,
+    paddingHorizontal: BRIDGE_MARGIN,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  backButton: {
+    width: 44,
+    height: 44,
+    justifyContent: "center",
+  },
+  chevron: {
+    width: 24,
+    height: 24,
+  },
+  onboardingScreen: {
+    flex: 1,
+    backgroundColor: bridge.bgBase,
+    overflow: "hidden",
   },
   onboardingBody: {
     paddingTop: 40,
-    paddingHorizontal: SCREEN_MARGIN,
+    paddingHorizontal: BRIDGE_MARGIN,
     paddingBottom: 20,
     gap: 16,
+  },
+  onboardingSubtitle: {
+    ...type.bodyRow,
+    color: bridge.labelSecondary,
+  },
+  onboardingFooter: {
+    paddingTop: 16,
+    paddingHorizontal: BRIDGE_MARGIN,
+    alignItems: "center",
+    gap: 8,
   },
 });

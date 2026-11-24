@@ -5,15 +5,16 @@ import { router } from "expo-router";
 import { OnboardingScreen, PrimaryButton } from "../../components/ui";
 import { formatDuration } from "../../lib/camera-roll";
 import { useJournal } from "../../lib/journal";
-import { colors, fonts } from "../../lib/theme";
+import { bridge, type } from "../../lib/theme";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
-// The demo doesn't check the code. Any 6 digits move on.
+// Auto-fills from the text message on a real phone. The demo doesn't check the code: any 6 digits move on.
 export default function VerifyScreen() {
   const { profile } = useJournal();
   const [code, setCode] = useState("");
+  const [focused, setFocused] = useState(true);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
 
   useEffect(() => {
@@ -34,8 +35,9 @@ export default function VerifyScreen() {
     >
       <View style={styles.code}>
         {Array.from({ length: CODE_LENGTH }, (_, index) => (
-          <View key={index} style={[styles.digit, index === code.length && styles.digitActive]}>
-            <Text style={styles.digitText}>{code[index] ?? ""}</Text>
+          // The active box gets the ink ring, same as a focused field.
+          <View key={index} style={[styles.digit, focused && index === Math.min(code.length, CODE_LENGTH - 1) && styles.digitActive]}>
+            <Text style={type.headingStat}>{code[index] ?? ""}</Text>
           </View>
         ))}
         <TextInput
@@ -43,19 +45,22 @@ export default function VerifyScreen() {
           autoFocus
           keyboardType="number-pad"
           textContentType="oneTimeCode"
+          autoComplete="sms-otp"
           maxLength={CODE_LENGTH}
           caretHidden
           value={code}
           onChangeText={(text) => setCode(text.replace(/\D/g, ""))}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           style={styles.hiddenInput}
         />
       </View>
 
       {secondsLeft > 0 ? (
-        <Text style={styles.resend}>resend in {formatDuration(secondsLeft)}</Text>
+        <Text style={type.monoMeta}>resend in {formatDuration(secondsLeft)}</Text>
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => setSecondsLeft(RESEND_SECONDS)}>
-          <Text style={[styles.resend, styles.resendActive]}>resend code</Text>
+        <Pressable accessibilityRole="button" hitSlop={12} onPress={() => setSecondsLeft(RESEND_SECONDS)}>
+          <Text style={[type.monoMeta, styles.resendActive]}>resend code</Text>
         </Pressable>
       )}
     </OnboardingScreen>
@@ -64,7 +69,8 @@ export default function VerifyScreen() {
 
 const styles = StyleSheet.create({
   code: {
-    marginTop: 8,
+    // The frame's 8pt spacer and the extra 16pt gap after it.
+    marginTop: 24,
     flexDirection: "row",
     justifyContent: "space-between",
   },
@@ -74,17 +80,12 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "transparent",
-    backgroundColor: colors.surface,
+    backgroundColor: bridge.bgSurface,
     alignItems: "center",
     justifyContent: "center",
   },
   digitActive: {
-    borderColor: colors.ink,
-  },
-  digitText: {
-    fontFamily: fonts.regular,
-    fontSize: 24,
-    color: colors.ink,
+    borderColor: bridge.borderStrong,
   },
   hiddenInput: {
     position: "absolute",
@@ -94,12 +95,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     opacity: 0,
   },
-  resend: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.muted,
-  },
   resendActive: {
-    color: colors.ink,
+    color: bridge.labelPrimary,
   },
 });

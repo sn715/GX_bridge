@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 
-import { Avatar } from "../../components/ProfileRow";
-import { Label, OnboardingScreen, PrimaryButton, SearchBox, TertiaryButton } from "../../components/ui";
+import { getInitials } from "../../components/initials";
+import { OnboardingScreen, PrimaryButton, SearchBox, SecondaryButton, TertiaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
-import { colors, fonts } from "../../lib/theme";
+import { bridge, type } from "../../lib/theme";
 
 // Sample people. Nothing here reads real contacts or sends an invite.
 const ON_BRIDGE = [
@@ -14,15 +14,25 @@ const ON_BRIDGE = [
   { name: "Priya Shah", handle: "@priyas", artist: "Ryan Beatty" },
 ];
 const CONTACTS = ["Ava Kim", "Ben Torres", "Chloe Nguyen"];
+// On iOS 18 with limited contacts access, "add more contacts" opens the system picker. The demo adds these instead.
+const MORE_CONTACTS = ["Dev Patel", "Lena Ortiz"];
 
+// On a real phone the contacts prompt fires when this step opens, not at launch. People already on bridge come first
+// (add), then contacts who aren't (invite), a to z.
 export default function FriendsScreen() {
   const { profile } = useJournal();
   const [search, setSearch] = useState("");
   const [tapped, setTapped] = useState<string[]>([]);
+  const [showMore, setShowMore] = useState(false);
 
   const query = search.trim().toLowerCase();
-  const onBridge = ON_BRIDGE.filter(({ name, handle }) => `${name} ${handle}`.toLowerCase().includes(query));
-  const contacts = CONTACTS.filter((name) => name.toLowerCase().includes(query));
+  // People who saw the same artists come first.
+  const onBridge = ON_BRIDGE.filter(({ name, handle }) => `${name} ${handle}`.toLowerCase().includes(query)).sort(
+    (a, b) => Number(profile.artists.includes(b.artist)) - Number(profile.artists.includes(a.artist)),
+  );
+  const contacts = [...CONTACTS, ...(showMore ? MORE_CONTACTS : [])]
+    .filter((name) => name.toLowerCase().includes(query))
+    .sort((a, b) => a.localeCompare(b));
   const done = (name: string) => tapped.includes(name);
   const tap = (name: string) =>
     setTapped((current) => (current.includes(name) ? current.filter((other) => other !== name) : [...current, name]));
@@ -33,6 +43,7 @@ export default function FriendsScreen() {
       title="find your friends"
       subtitle="your diary stays private until you add someone."
       onBack={() => router.back()}
+      bodyStyle={styles.body}
       footer={
         <>
           <PrimaryButton label="continue" onPress={next} />
@@ -43,57 +54,80 @@ export default function FriendsScreen() {
       <SearchBox placeholder="search contacts or @handle" value={search} onChangeText={setSearch} />
 
       {onBridge.length > 0 && (
-        <View style={styles.section}>
-          <Label>on bridge · {onBridge.length}</Label>
+        <View style={styles.sectionOnBridge}>
+          <Text style={type.monoSection}>on bridge · {onBridge.length}</Text>
           {onBridge.map(({ name, handle, artist }) => (
             <View key={name} style={styles.person}>
-              <Avatar name={name} />
+              <Initials name={name} />
               <View style={styles.personText}>
-                <Text style={styles.name}>{name}</Text>
-                <Text style={styles.detail}>{profile.artists.includes(artist) ? `also saw ${artist}` : handle}</Text>
+                <Text style={type.bodyRow} numberOfLines={1}>
+                  {name}
+                </Text>
+                <Text style={type.monoMeta} numberOfLines={1}>
+                  {profile.artists.includes(artist) ? `also saw ${artist}` : handle}
+                </Text>
               </View>
-              <Pressable
-                accessibilityRole="button"
+              <SecondaryButton
+                label={done(name) ? "added" : "add"}
                 accessibilityLabel={`${done(name) ? "Added" : "Add"} ${name}`}
+                quiet={done(name)}
                 onPress={() => tap(name)}
-                style={[styles.add, done(name) && styles.added]}
-              >
-                <Text style={[styles.addText, done(name) && styles.addedText]}>{done(name) ? "added" : "add"}</Text>
-              </Pressable>
+              />
             </View>
           ))}
         </View>
       )}
 
-      {contacts.length > 0 && (
-        <View style={styles.section}>
-          <Label>invite to bridge</Label>
-          {contacts.map((name) => (
-            <View key={name} style={styles.person}>
-              <Avatar name={name} quiet />
-              <View style={styles.personText}>
-                <Text style={styles.name}>{name}</Text>
-                <Text style={styles.detail}>in your contacts</Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`${done(name) ? "Invited" : "Invite"} ${name}`}
-                onPress={() => tap(name)}
-                style={styles.invite}
-              >
-                <Text style={[styles.inviteText, done(name) && styles.invitedText]}>{done(name) ? "invited" : "invite"}</Text>
-              </Pressable>
+      <View style={styles.sectionInvite}>
+        {contacts.length > 0 && <Text style={type.monoSection}>invite to bridge</Text>}
+        {contacts.map((name) => (
+          <View key={name} style={styles.person}>
+            <Initials name={name} quiet />
+            <View style={styles.personText}>
+              <Text style={type.bodyRow} numberOfLines={1}>
+                {name}
+              </Text>
+              <Text style={type.monoMeta}>in your contacts</Text>
             </View>
-          ))}
-        </View>
-      )}
+            {/* On a real phone this opens a prefilled text with their link. It never sends on its own. */}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${done(name) ? "Invited" : "Invite"} ${name}`}
+              onPress={() => tap(name)}
+              style={styles.invite}
+            >
+              <Text style={[type.bodyRow, done(name) ? styles.invitedText : styles.inviteText]}>{done(name) ? "invited" : "invite"}</Text>
+            </Pressable>
+          </View>
+        ))}
+        {!showMore && (
+          <Pressable accessibilityRole="button" onPress={() => setShowMore(true)} style={styles.more}>
+            <Text style={[type.bodyDefault, styles.moreText]}>don't see someone? add more contacts →</Text>
+          </Pressable>
+        )}
+      </View>
     </OnboardingScreen>
   );
 }
 
+function Initials({ name, quiet }: { name: string; quiet?: boolean }) {
+  return (
+    <View style={[styles.avatar, quiet && styles.avatarQuiet]}>
+      <Text style={[type.monoMeta, !quiet && styles.initialsOn]}>{getInitials(name)}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  section: {
-    paddingTop: 4,
+  body: {
+    paddingTop: 32,
+    gap: 12,
+  },
+  sectionOnBridge: {
+    paddingTop: 12,
+  },
+  sectionInvite: {
+    paddingTop: 16,
   },
   person: {
     paddingVertical: 6,
@@ -104,51 +138,37 @@ const styles = StyleSheet.create({
   personText: {
     flex: 1,
   },
-  name: {
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    lineHeight: 24,
-    color: colors.ink,
-  },
-  detail: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    lineHeight: 19,
-    color: colors.muted,
-  },
-  add: {
-    height: 44,
-    minWidth: 72,
-    paddingHorizontal: 20,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: colors.ink,
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: bridge.bgRaised,
     alignItems: "center",
     justifyContent: "center",
   },
-  added: {
-    borderColor: colors.outline,
+  avatarQuiet: {
+    backgroundColor: bridge.bgSurface,
   },
-  addText: {
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    color: colors.ink,
-  },
-  addedText: {
-    color: colors.muted,
+  initialsOn: {
+    color: bridge.labelPrimary,
   },
   invite: {
+    width: 64,
     height: 44,
-    minWidth: 72,
     alignItems: "center",
     justifyContent: "center",
   },
   inviteText: {
-    fontFamily: fonts.regular,
-    fontSize: 17,
-    color: colors.muted,
+    color: bridge.labelSecondary,
   },
   invitedText: {
-    color: colors.ink,
+    color: bridge.labelPrimary,
+  },
+  more: {
+    paddingTop: 10,
+    alignSelf: "flex-start",
+  },
+  moreText: {
+    color: bridge.labelSecondary,
   },
 });

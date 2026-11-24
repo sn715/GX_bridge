@@ -4,7 +4,7 @@ import { router } from "expo-router";
 
 import { OnboardingScreen, PrimaryButton, SearchBox, TertiaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
-import { colors, fonts } from "../../lib/theme";
+import { bridge, type } from "../../lib/theme";
 
 const ARTISTS = [
   "Ryan Beatty",
@@ -21,6 +21,7 @@ const ARTISTS = [
   "Doechii",
 ];
 
+// Selection uses the ink ring, not a fill, so the accent stays reserved. Picks feed the friends step.
 export default function ArtistsScreen() {
   const { profile, updateProfile } = useJournal();
   const [search, setSearch] = useState("");
@@ -83,22 +84,21 @@ const styles = StyleSheet.create({
   chip: {
     height: 36,
     paddingHorizontal: 16,
-    borderRadius: 18,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: "transparent",
-    backgroundColor: colors.surface,
+    backgroundColor: bridge.bgSurface,
     justifyContent: "center",
   },
   chipOn: {
-    borderColor: colors.ink,
-    backgroundColor: colors.surfaceRaised,
+    borderColor: bridge.borderStrong,
+    backgroundColor: bridge.bgRaised,
   },
   chipText: {
-    fontFamily: fonts.regular,
-    fontSize: 15,
-    color: colors.muted,
+    ...type.bodyDefault,
+    color: bridge.labelSecondary,
   },
   chipTextOn: {
-    color: colors.ink,
+    color: bridge.labelPrimary,
   },
 });

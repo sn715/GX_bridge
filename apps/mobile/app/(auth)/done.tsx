@@ -3,19 +3,21 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PrimaryButton, sharedStyles, TertiaryButton } from "../../components/ui";
+import { OnboardingFooter, PrimaryButton, TertiaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
-import { colors, fonts, SCREEN_MARGIN } from "../../lib/theme";
+import { bridge, BRIDGE_MARGIN, type } from "../../lib/theme";
 
+// Positions are the unrotated card's top-left, taken from the centers of the rotated cards in the frame. Last one sits on top.
 const CARDS = [
-  { artist: "Playboi Carti", source: require("../../assets/images/thumb-carti.png"), left: 12, top: 40, rotate: "8deg" },
-  { artist: "Kali Uchis", source: require("../../assets/images/thumb-kali.png"), left: 170, top: 4, rotate: "-6deg" },
-  { artist: "Ryan Beatty", source: require("../../assets/images/thumb-ryan.png"), left: 88, top: 0, rotate: "2deg" },
+  { artist: "Playboi Carti", source: require("../../assets/images/thumb-carti.png"), left: 25, top: 52, rotate: "8deg" },
+  { artist: "Kali Uchis", source: require("../../assets/images/thumb-kali.png"), left: 180, top: 12, rotate: "-6deg" },
+  { artist: "Ryan Beatty", source: require("../../assets/images/thumb-ryan.png"), left: 92, top: 4, rotate: "2deg" },
 ];
 
+// Hands off to logging the first show, or to the diary.
 export default function DoneScreen() {
   const insets = useSafeAreaInsets();
-  const { profile, startDraft } = useJournal();
+  const { profile } = useJournal();
   const firstName = profile.name.trim().split(/\s+/)[0]?.toLowerCase();
 
   const goToDiary = () => {
@@ -24,69 +26,74 @@ export default function DoneScreen() {
   };
 
   return (
-    <View style={[sharedStyles.screen, { paddingTop: insets.top }]}>
+    <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.body}>
-        <Image source={require("../../assets/images/logo.svg")} style={styles.logo} />
-        <Text style={sharedStyles.headline}>you're in, {firstName}.</Text>
-        <Text style={sharedStyles.subtitle}>
+        <Image source={require("../../assets/images/onboarding/logo-small.svg")} accessibilityLabel="bridge" style={styles.logo} />
+        <Text style={type.bigTitle}>{firstName ? `you're in, ${firstName}.` : "you're in."}</Text>
+        <Text style={styles.subtitle}>
           start with the last show you went to. pick the photos and video from that night and we will help fill in the rest.
         </Text>
         <View style={styles.stack}>
           {CARDS.map(({ artist, source, left, top, rotate }) => (
             <View key={artist} style={[styles.card, { left, top, transform: [{ rotate }] }]}>
               <Image source={source} contentFit="cover" style={styles.cardPhoto} />
-              <Text style={styles.cardLabel}>{artist}</Text>
+              <Text style={type.monoMeta}>{artist}</Text>
             </View>
           ))}
         </View>
       </View>
 
-      <View style={[sharedStyles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+      <OnboardingFooter>
         <PrimaryButton
           label="add your first show"
           onPress={() => {
-            startDraft();
             goToDiary();
-            router.push("/entry/media-select");
+            router.push("/log");
           }}
         />
         <TertiaryButton label="look around first" onPress={goToDiary} />
-      </View>
+      </OnboardingFooter>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: bridge.bgBase,
+    overflow: "hidden",
+  },
   body: {
     flex: 1,
-    paddingTop: 24,
-    paddingHorizontal: SCREEN_MARGIN,
-    gap: 20,
+    paddingTop: 64,
+    paddingBottom: 20,
+    paddingHorizontal: BRIDGE_MARGIN,
+    gap: 24,
   },
   logo: {
-    width: 78.922,
-    height: 48,
+    width: 78.9216,
+    height: 48.002,
+  },
+  subtitle: {
+    ...type.bodyRow,
+    color: bridge.labelSecondary,
   },
   stack: {
-    height: 230,
+    height: 250,
   },
   card: {
     position: "absolute",
-    padding: 8,
+    paddingTop: 8,
+    paddingHorizontal: 8,
     paddingBottom: 12,
     gap: 8,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.outline,
-    backgroundColor: colors.surface,
+    borderColor: bridge.separator,
+    backgroundColor: bridge.bgSurface,
   },
   cardPhoto: {
     width: 150,
     height: 150,
-  },
-  cardLabel: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.muted,
   },
 });

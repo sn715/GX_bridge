@@ -3,11 +3,11 @@ import { router } from "expo-router";
 
 import { Field, OnboardingScreen, PrimaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
-import { colors, fonts } from "../../lib/theme";
+import { type } from "../../lib/theme";
 
 const MIN_LENGTH = 3;
 
-// There's no backend to check against, so any handle of 3 or more characters counts as available.
+// Availability sits in the helper slot under the field, so the layout doesn't jump. There's no backend to check against, so any handle of 3 or more characters counts as available.
 export default function HandleScreen() {
   const { profile, updateProfile } = useJournal();
   const valid = profile.handle.length >= MIN_LENGTH;
@@ -29,18 +29,14 @@ export default function HandleScreen() {
         onChangeText={(text) => updateProfile({ handle: text.toLowerCase().replace(/[^a-z0-9_.]/g, "") })}
         style={styles.field}
       />
-      <Text style={styles.status}>{valid ? "available" : `at least ${MIN_LENGTH} characters`}</Text>
+      <Text style={type.monoMeta}>{valid ? "available" : `at least ${MIN_LENGTH} characters`}</Text>
     </OnboardingScreen>
   );
 }
 
 const styles = StyleSheet.create({
   field: {
-    marginTop: 8,
-  },
-  status: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.muted,
+    // The frame's 8pt spacer and the extra 16pt gap after it.
+    marginTop: 24,
   },
 });

@@ -3,10 +3,11 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 
-import { OnboardingScreen, PlusIcon, PrimaryButton, TertiaryButton } from "../../components/ui";
+import { OnboardingScreen, PrimaryButton, TertiaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
-import { colors } from "../../lib/theme";
+import { bridge } from "../../lib/theme";
 
+// Optional: skipping doesn't cost them anything later.
 export default function PhotoScreen() {
   const { profile, updateProfile } = useJournal();
 
@@ -26,6 +27,7 @@ export default function PhotoScreen() {
       title="add a photo"
       subtitle="so friends know whose diary they are looking at."
       onBack={() => router.back()}
+      subtitleStyle={styles.subtitle}
       footer={
         profile.photoUri ? (
           <>
@@ -44,7 +46,7 @@ export default function PhotoScreen() {
         {profile.photoUri ? (
           <Image source={{ uri: profile.photoUri }} contentFit="cover" style={StyleSheet.absoluteFill} />
         ) : (
-          <PlusIcon />
+          <Image source={require("../../assets/images/onboarding/plus.svg")} style={styles.plus} />
         )}
       </Pressable>
     </OnboardingScreen>
@@ -55,12 +57,20 @@ const styles = StyleSheet.create({
   circle: {
     width: 160,
     height: 160,
-    marginTop: 32,
+    // The frame's 32pt spacer and the extra 16pt gap after it.
+    marginTop: 48,
     alignSelf: "center",
     borderRadius: 80,
     overflow: "hidden",
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: bridge.bgRaised,
     alignItems: "center",
     justifyContent: "center",
+  },
+  subtitle: {
+    maxWidth: 303,
+  },
+  plus: {
+    width: 24,
+    height: 24,
   },
 });

@@ -1,0 +1,7 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/photo">
+<rect id="rect" x="4.75" y="7.41667" width="22.5" height="17.1667" rx="1.91667" stroke-width="1.5" stroke-linejoin="round" stroke="#F2F2F4"/>
+<circle id="ellipse" cx="12" cy="13.3333" r="1.91667" stroke-width="1.5" stroke="#F2F2F4"/>
+<path id="path" d="M4.66667 23.3333L12 16.6667L17.3333 21.3333L21.3333 18L27.3333 23.3333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F2F2F4"/>
+</g>
+</svg>

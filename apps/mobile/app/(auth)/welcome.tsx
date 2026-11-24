@@ -2,13 +2,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { PrimaryButton, sharedStyles, TertiaryButton } from "../../components/ui";
+import { PrimaryButton, TertiaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
 import { useScreenWidth } from "../../lib/screen";
-import { colors, fonts, SCREEN_MARGIN } from "../../lib/theme";
+import { bridge, BRIDGE_MARGIN, type } from "../../lib/theme";
 
+// Camera-roll photos up top, so the photography is the first thing people see.
 const COLLAGE = [
   require("../../assets/images/thumb-ryan.png"),
   require("../../assets/images/thumb-kali.png"),
@@ -21,43 +21,40 @@ const COLLAGE = [
   require("../../assets/images/thumb-ryan.png"),
 ];
 const GAP = 3;
+const TILE_HEIGHT = 132;
+const COLLAGE_HEIGHT = 400;
+const LOGO = { width: 152.903, height: 92.999 };
 
 export default function WelcomeScreen() {
   const width = useScreenWidth();
-  const insets = useSafeAreaInsets();
   const { startNewAccount, loadSampleAccount } = useJournal();
-
-  const tile = (width - GAP * 2) / 3;
-  const collageHeight = tile * 3 + GAP * 2;
+  const tileWidth = (width - GAP * 2) / 3;
 
   return (
-    <View style={sharedStyles.screen}>
-      <View style={{ height: Math.min(collageHeight, 400), overflow: "hidden" }}>
-        <View style={styles.collage}>
+    <View style={styles.screen}>
+      <View style={styles.collage}>
+        <View style={styles.tiles}>
           {COLLAGE.map((source, index) => (
-            <Image key={index} source={source} contentFit="cover" style={{ width: tile, height: tile }} />
+            <Image key={index} source={source} contentFit="cover" style={{ width: tileWidth, height: TILE_HEIGHT }} />
           ))}
         </View>
-        <LinearGradient
-          // Dark at the top so the status bar stays readable, fading to the background at the bottom.
-          colors={["rgba(0,0,0,0.75)", "rgba(0,0,0,0)", "rgba(0,0,0,0)", colors.background]}
-          locations={[0, 0.22, 0.4, 1]}
-          style={StyleSheet.absoluteFill}
+        <View style={styles.dim} />
+        <LinearGradient colors={["rgba(18,18,20,0)", bridge.bgBase]} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
+        <Image
+          source={require("../../assets/images/onboarding/logo-large.svg")}
+          accessibilityLabel="bridge"
+          style={[styles.logo, { left: (width - LOGO.width) / 2 }]}
         />
       </View>
 
       <View style={styles.body}>
-        <View style={styles.lockup}>
-          <Image source={require("../../assets/images/logo.svg")} style={styles.logo} />
-          <Text style={styles.wordmark}>bridge</Text>
-        </View>
-        <Text style={sharedStyles.headline}>a journal for live music.</Text>
-        <Text style={sharedStyles.subtitle}>
-          log the shows you go to, keep the photos and video, and remember how the night actually felt.
+        <Text style={[type.bigTitle, styles.headline]}>a journal for live music.</Text>
+        <Text style={styles.subtitle}>
+          log the shows you go to, keep the photos and videos, and remember how the night actually felt.
         </Text>
       </View>
 
-      <View style={[sharedStyles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+      <View style={styles.footer}>
         <PrimaryButton
           label="get started"
           onPress={() => {
@@ -78,29 +75,47 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: bridge.bgBase,
+    overflow: "hidden",
+  },
   collage: {
+    height: COLLAGE_HEIGHT,
+    overflow: "hidden",
+  },
+  tiles: {
     flexDirection: "row",
     flexWrap: "wrap",
     gap: GAP,
   },
-  body: {
-    flex: 1,
-    paddingTop: 8,
-    paddingHorizontal: SCREEN_MARGIN,
-    gap: 16,
-  },
-  lockup: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 24,
+  dim: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: "rgba(18,18,20,0.64)",
   },
   logo: {
-    width: 39.461,
-    height: 24,
+    position: "absolute",
+    top: 155,
+    width: LOGO.width,
+    height: LOGO.height,
   },
-  wordmark: {
-    fontFamily: fonts.regular,
-    fontSize: 28,
-    color: colors.ink,
+  body: {
+    paddingTop: 8,
+    paddingBottom: 20,
+    paddingHorizontal: BRIDGE_MARGIN,
+    gap: 31,
+  },
+  headline: {
+    width: 271,
+  },
+  subtitle: {
+    ...type.bodyRow,
+    color: bridge.labelSecondary,
+  },
+  footer: {
+    paddingTop: 16,
+    paddingHorizontal: BRIDGE_MARGIN,
+    alignItems: "center",
+    gap: 8,
   },
 });

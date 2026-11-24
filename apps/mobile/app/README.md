@@ -1,18 +1,22 @@
 # app/: screens
 
-Expo Router turns this folder into the app's navigation: each file is a screen, and its path is its route. Folders in `(parentheses)` group screens without adding to the route.
+Expo Router turns this folder into the app's navigation: each file is a screen, and its path is its route. Folders in `(parentheses)` group screens without adding to the route. Every screen sits in one stack; screens that show the tab bar draw it themselves (`Screen tab=…` in `components/bridge.tsx`), and tapping a tab starts that tab fresh.
 
-| Path | Screen |
+| Path | Screen (Figma frame) |
 |---|---|
-| `_layout.tsx` | Root layout: loads fonts. Later it will check sign-in and send signed-out users to `(auth)`; for now `index.tsx` always opens the welcome screen |
-| `(auth)/` | **Onboarding** (built): welcome, phone, verify, name, handle, photo, artists, friends, done |
-| `(tabs)/_layout.tsx` | Bottom tab bar |
-| `(tabs)/diary/` | **Diary** (built): every show you've logged, grouped by month, with a "new concert" button |
-| `(tabs)/explore/` | **Explore**: friends going, view from my seat, tour lore |
-| `(tabs)/profile/` | **Profile**: your stats, times seen, year recap, settings |
-| `entry/[id].tsx` | **Journal entry** (built): photos, artist, venue, date, review, privacy (public / private) |
-| `entry/media-select.tsx` | **Media select** (built): first step of a new concert, picking clips from the camera roll |
-| `entry/trim.tsx` | **Trim** (built): drag the handles to set a clip's length, then save, cancel or remove it |
-| `entry/new.tsx` | **New concert** (built): artist, venue, date and the written entry |
-
-The landing page's app mockups (`apps/web/public/images/phone-diary.png` and `phone-journal.png`) show the earlier black design, and may need updating to match.
+| `index.tsx` | 00 launch: the logo, then welcome |
+| `(auth)/` | 1A onboarding: welcome, phone, verify, name, handle, photo, artists, friends, done |
+| `diary.tsx`, `diary-filter.tsx` | 2.1 diary, 2.1b empty, 2.2 filter sheet |
+| `search.tsx` | 2.3a – g search: idle, typing, results, chips, venue match, date match, nothing found |
+| `log/index.tsx` | add 01: the log-a-show sheet |
+| `log/search.tsx`, `log/manual.tsx` | add 02 / 03 search a show, add 04 add it manually |
+| `log/media.tsx`, `log/trim.tsx` | L1 / L3 add media, L2 trim video (also "add photos" on an entry) |
+| `log/details.tsx`, `log/saved.tsx` | L4 / L5 option B sentence entry, add 10 saved |
+| `entry/[id]/index.tsx` | entry 01 detail, entry 02 sparse, and the ··· menu (edit, visibility, favorite, delete) |
+| `entry/[id]/edit.tsx`, `media.tsx`, `label.tsx`, `setlist.tsx`, `notes.tsx`, `voice.tsx`, `visibility.tsx` | entry 03 – 09. `notes`, `voice` and `visibility` also work on the draft (`/entry/draft/…`) |
+| `discover.tsx` | 6.3 shows, 6.2 friends feed, 6.2b feed empty |
+| `show/[id].tsx`, `artist/[name].tsx`, `venue/[name].tsx` | 6.4a / b show page, 6.5 artist page, 6.6 venue page |
+| `you/index.tsx`, `you/stats.tsx`, `you/favorites.tsx`, `you/friends.tsx`, `you/edit.tsx` | 7.1 / 7.1b profile, 7.4 stats, 7.5 favorites, 7.3 friends, 7.6 edit profile (with 10.3 errors) |
+| `person/[id].tsx` | 7.2 someone else's profile (with 10.1b offline) |
+| `notifications.tsx` | 11.1 requests, 11.2 updates |
+| `settings/` | 9.1 – 9.8, plus a demo group under about for section 10's states |

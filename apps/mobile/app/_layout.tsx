@@ -1,17 +1,27 @@
 import { ReactNode, useEffect } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useFonts } from "expo-font";
+import { SpaceMono_400Regular, SpaceMono_700Bold } from "@expo-google-fonts/space-mono";
 import { router, Stack, usePathname, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
 import { JournalProvider, useJournal } from "../lib/journal";
 import { PHONE, useIsFramed } from "../lib/screen";
-import { colors } from "../lib/theme";
+import { bridge } from "../lib/theme";
+
+// Tab roots switch in place, the way a tab bar does.
+const TAB_ROOTS = ["diary", "search", "discover", "notifications", "you/index"];
+// Shown as a sheet over the screen that opened them.
+const SHEETS = ["log/index", "diary-filter", "entry/[id]/visibility"];
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    "AlteHaasGrotesk-Regular": require("../assets/fonts/AlteHaasGroteskRegular.ttf"),
-    "AlteHaasGrotesk-Bold": require("../assets/fonts/AlteHaasGroteskBold.ttf"),
+    "NeueHaasDisplay-Light": require("../assets/fonts/NeueHaasDisplayLight.ttf"),
+    "NeueHaasDisplay-Roman": require("../assets/fonts/NeueHaasDisplayRoman.ttf"),
+    "NeueHaasDisplay-Medium": require("../assets/fonts/NeueHaasDisplayMedium.ttf"),
+    "NeueHaasDisplay-Bold": require("../assets/fonts/NeueHaasDisplayBold.ttf"),
+    "SpaceMono-Regular": SpaceMono_400Regular,
+    "SpaceMono-Bold": SpaceMono_700Bold,
   });
 
   if (!fontsLoaded) return null;
@@ -20,11 +30,16 @@ export default function RootLayout() {
     <JournalProvider>
       <StatusBar style="light" />
       <PhoneFrame>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-          {/* The diary is home once onboarding is done, so swiping back can't return to sign-up. */}
-          <Stack.Screen name="(tabs)/diary/index" options={{ gestureEnabled: false }} />
-          {/* Swiping back from a saved entry would land on the finished form, so its back arrow goes to the diary instead. */}
-          <Stack.Screen name="entry/[id]" options={{ gestureEnabled: false }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: bridge.bgBase } }}>
+          {TAB_ROOTS.map((name) => (
+            // Tab roots replace each other, so swiping back from one can't land on sign-up.
+            <Stack.Screen key={name} name={name} options={{ animation: "none", gestureEnabled: false }} />
+          ))}
+          {SHEETS.map((name) => (
+            <Stack.Screen key={name} name={name} options={{ presentation: "transparentModal", animation: "fade", contentStyle: { backgroundColor: "transparent" } }} />
+          ))}
+          <Stack.Screen name="log/saved" options={{ gestureEnabled: false }} />
+          <Stack.Screen name="entry/[id]/media" options={{ animation: "fade" }} />
         </Stack>
         <RestartOnReload />
       </PhoneFrame>
@@ -74,6 +89,6 @@ const styles = StyleSheet.create({
     borderWidth: FRAME_BORDER,
     borderColor: "#2a2a2a",
     overflow: "hidden",
-    backgroundColor: colors.background,
+    backgroundColor: bridge.bgBase,
   },
 });

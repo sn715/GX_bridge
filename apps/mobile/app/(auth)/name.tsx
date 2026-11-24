@@ -41,6 +41,7 @@ export default function NameScreen() {
 
 const styles = StyleSheet.create({
   field: {
-    marginTop: 8,
+    // The frame's 8pt spacer and the extra 16pt gap after it.
+    marginTop: 24,
   },
 });

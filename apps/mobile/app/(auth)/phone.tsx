@@ -3,7 +3,7 @@ import { router } from "expo-router";
 
 import { Field, OnboardingScreen, PrimaryButton } from "../../components/ui";
 import { useJournal } from "../../lib/journal";
-import { colors, fonts } from "../../lib/theme";
+import { type } from "../../lib/theme";
 
 const toDigits = (text: string) => text.replace(/^\+?1\s*/, "").replace(/\D/g, "").slice(0, 10);
 
@@ -14,7 +14,7 @@ const formatPhone = (digits: string) => {
   return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 };
 
-// The demo doesn't send a text. Any 10-digit number moves on.
+// Phone-first sign-up, no passwords. The demo doesn't send a text: any 10-digit number moves on.
 export default function PhoneScreen() {
   const { profile, updateProfile } = useJournal();
 
@@ -33,10 +33,12 @@ export default function PhoneScreen() {
       }
     >
       <Field
-        label="phone"
+        label="phone number"
+        hideLabel
         placeholder="+1 (310) 555-0192"
         keyboardType="phone-pad"
         textContentType="telephoneNumber"
+        autoComplete="tel"
         autoFocus
         value={formatPhone(profile.phone)}
         onChangeText={(text) => updateProfile({ phone: toDigits(text) })}
@@ -48,12 +50,12 @@ export default function PhoneScreen() {
 
 const styles = StyleSheet.create({
   field: {
-    marginTop: 8,
+    // The frame's 8pt spacer and the extra 16pt gap after it.
+    marginTop: 24,
   },
   terms: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: colors.muted,
+    ...type.bodyHelper,
+    alignSelf: "stretch",
     textAlign: "center",
   },
   termsLink: {

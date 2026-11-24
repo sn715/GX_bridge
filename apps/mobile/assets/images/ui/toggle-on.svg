@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="51" height="31" viewBox="0 0 51 31" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="toggle">
+<path d="M0 15.5C0 6.93959 6.93959 0 15.5 0H35.5C44.0604 0 51 6.93959 51 15.5V15.5C51 24.0604 44.0604 31 35.5 31H15.5C6.93959 31 0 24.0604 0 15.5V15.5Z" fill="#F2F2F4"/>
+<circle id="knob" cx="35.5" cy="15.5" r="13.5" fill="#121214"/>
+</g>
+</svg>
