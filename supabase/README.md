@@ -26,9 +26,33 @@ Studio (a web view of the tables and users) runs at http://127.0.0.1:54323.
 
 Local config lives in `config.jsonc`. Its Twilio values are placeholders, because Supabase won't allow phone sign-in without a provider switched on. Real SMS settings go in the hosted project's dashboard, never in git.
 
-## What's built
+## Hosted project
 
-`migrations/20261130202203_profiles.sql`:
+| | |
+|---|---|
+| Project | `bridge` (ref `bbtbdnscrdkirqslyvqa`), org `bridge`, free plan, US West (N. California) |
+| Dashboard | https://supabase.com/dashboard/project/bbtbdnscrdkirqslyvqa |
+| API URL | `https://bbtbdnscrdkirqslyvqa.supabase.co` |
+| Database password | Not in git. Ask the project owner (stored in their password keychain). |
+
+Free projects pause after a week with no activity; resume them from the dashboard.
+
+**Phone sign-in is off on the hosted project** until an SMS provider (e.g. Twilio Verify) is chosen and its credentials are entered in the dashboard under Authentication → Sign In / Providers → Phone. Test numbers for the hosted project are set there too, not in `config.jsonc`.
+
+### Shipping a new migration
+
+From a normal network:
+
+```bash
+supabase link --project-ref bbtbdnscrdkirqslyvqa   # once per machine
+supabase db push                                    # applies new files in migrations/
+```
+
+Some work networks block direct database connections (`db push` times out with "failed to connect to postgres"). `supabase db query --remote` goes over HTTPS and still works: run the migration file with it inside `begin; … commit;`, and in the same transaction add its row to `supabase_migrations.schema_migrations (version, name)`, so `db push` won't apply it twice later. Check afterwards with `supabase migration list --remote` and `supabase db advisors --remote`.
+
+
+
+`migrations/20261130202203_profiles.sql` (plus `…_lock_down_trigger_functions.sql`, which stops the trigger functions being callable through the API):
 
 - **`profiles`:** `id` (same as the login account), `username` (the @handle: 3–20 characters, lowercase letters, numbers, `_` and `.`, unique), `display_name`, `avatar_path`, `created_at`, `updated_at`.
 - A profile row is created automatically on someone's first sign-in. `username` stays empty until they pick a handle, so an empty handle means onboarding isn't finished.
