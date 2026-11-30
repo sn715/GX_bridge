@@ -37,7 +37,17 @@ Local config lives in `config.jsonc`. Its Twilio values are placeholders, becaus
 
 Free projects pause after a week with no activity; resume them from the dashboard.
 
-**Phone sign-in is off on the hosted project** until an SMS provider (e.g. Twilio Verify) is chosen and its credentials are entered in the dashboard under Authentication → Sign In / Providers → Phone. Test numbers for the hosted project are set there too, not in `config.jsonc`.
+**Phone sign-in on the hosted project works only for one test number** until an SMS provider (e.g. Twilio Verify) is chosen. The Twilio values there are placeholders, so real numbers get an error, not a text.
+
+| Test account | |
+|---|---|
+| Phone | +1 (310) 555-0100, code `123456` |
+| Profile | @bridgetest, "Test Account" |
+| Expires | The test number stops working on **Dec 30, 2026** |
+
+Both the test number and the real SMS provider are set in the dashboard under **Authentication → Sign In / Providers → Phone**, not in `config.jsonc`. Don't use `supabase config push`: it copies the whole local config, which would also turn off email confirmation and two-factor settings meant for local development only.
+
+**To delete the test account:** dashboard → Authentication → Users → +13105550100 → Delete user (its profile is deleted with it), then clear the test number under Phone.
 
 ### Shipping a new migration
 
