@@ -163,6 +163,27 @@ export function OnboardingScreen({ title, subtitle, onBack, footer, children }: 
   );
 }
 
+// Small line under a field: "available", "checking…", or an error. Errors are announced to screen readers.
+export function FieldNote({ text, error }: { text: string | null; error?: boolean }) {
+  if (!text) return null;
+  return (
+    <Text accessibilityLiveRegion={error ? "assertive" : "polite"} style={[noteStyles.note, error && noteStyles.error]}>
+      {text}
+    </Text>
+  );
+}
+
+const noteStyles = StyleSheet.create({
+  note: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    color: colors.muted,
+  },
+  error: {
+    color: colors.error,
+  },
+});
+
 export const sharedStyles = StyleSheet.create({
   screen: {
     flex: 1,

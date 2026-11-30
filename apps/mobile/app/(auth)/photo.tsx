@@ -1,14 +1,21 @@
+import { useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 
-import { OnboardingScreen, PlusIcon, PrimaryButton, TertiaryButton } from "../../components/ui";
+import { FieldNote, OnboardingScreen, PlusIcon, PrimaryButton, TertiaryButton } from "../../components/ui";
+import { useAuth } from "../../lib/auth";
 import { useJournal } from "../../lib/journal";
 import { colors } from "../../lib/theme";
 
 export default function PhotoScreen() {
   const { profile, updateProfile } = useJournal();
+  const { uploadAvatar } = useAuth();
+  // A photo picked on this screen that hasn't been uploaded yet.
+  const [picked, setPicked] = useState<{ uri: string; mimeType?: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const choosePhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -16,10 +23,28 @@ export default function PhotoScreen() {
       allowsEditing: true,
       aspect: [1, 1],
     });
-    if (!result.canceled) updateProfile({ photoUri: result.assets[0].uri });
+    if (result.canceled) return;
+    const { uri, mimeType } = result.assets[0];
+    setError(null);
+    setPicked({ uri, mimeType });
+    updateProfile({ photoUri: uri });
   };
 
   const next = () => router.push("/artists");
+
+  const onContinue = async () => {
+    if (!picked) return next();
+    setSaving(true);
+    setError(null);
+    const failure = await uploadAvatar(picked.uri, picked.mimeType);
+    setSaving(false);
+    if (failure) {
+      setError(failure);
+      return;
+    }
+    setPicked(null);
+    next();
+  };
 
   return (
     <OnboardingScreen
@@ -29,7 +54,7 @@ export default function PhotoScreen() {
       footer={
         profile.photoUri ? (
           <>
-            <PrimaryButton label="continue" onPress={next} />
+            <PrimaryButton label={saving ? "uploading…" : "continue"} disabled={saving} onPress={onContinue} />
             <TertiaryButton label="choose a different photo" onPress={choosePhoto} />
           </>
         ) : (
@@ -47,6 +72,7 @@ export default function PhotoScreen() {
           <PlusIcon />
         )}
       </Pressable>
+      <FieldNote text={error} error />
     </OnboardingScreen>
   );
 }

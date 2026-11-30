@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { router } from "expo-router";
 
-import { Field, OnboardingScreen, PrimaryButton } from "../../components/ui";
+import { Field, FieldNote, OnboardingScreen, PrimaryButton } from "../../components/ui";
+import { useAuth } from "../../lib/auth";
 import { useJournal } from "../../lib/journal";
 import { colors, fonts } from "../../lib/theme";
 
@@ -14,9 +16,20 @@ const formatPhone = (digits: string) => {
   return `+1 (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 };
 
-// The demo doesn't send a text. Any 10-digit number moves on.
 export default function PhoneScreen() {
   const { profile, updateProfile } = useJournal();
+  const { sendCode } = useAuth();
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSend = async () => {
+    setSending(true);
+    setError(null);
+    const failure = await sendCode(profile.phone);
+    setSending(false);
+    if (failure) setError(failure);
+    else router.push("/verify");
+  };
 
   return (
     <OnboardingScreen
@@ -28,7 +41,11 @@ export default function PhoneScreen() {
           <Text style={styles.terms}>
             by continuing you agree to the <Text style={styles.termsLink}>terms and privacy policy</Text>.
           </Text>
-          <PrimaryButton label="send code" disabled={profile.phone.length < 10} onPress={() => router.push("/verify")} />
+          <PrimaryButton
+            label={sending ? "sending…" : "send code"}
+            disabled={profile.phone.length < 10 || sending}
+            onPress={onSend}
+          />
         </>
       }
     >
@@ -39,9 +56,13 @@ export default function PhoneScreen() {
         textContentType="telephoneNumber"
         autoFocus
         value={formatPhone(profile.phone)}
-        onChangeText={(text) => updateProfile({ phone: toDigits(text) })}
+        onChangeText={(text) => {
+          setError(null);
+          updateProfile({ phone: toDigits(text) });
+        }}
         style={styles.field}
       />
+      <FieldNote text={error} error />
     </OnboardingScreen>
   );
 }

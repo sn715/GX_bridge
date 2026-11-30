@@ -1,6 +1,6 @@
 import { Redirect } from "expo-router";
 
-// There are no saved accounts in the demo, so every launch starts at the beginning.
+// Start at welcome; the sign-in gate in _layout.tsx moves signed-in people on to the diary or onboarding.
 export default function Index() {
   return <Redirect href="/welcome" />;
 }

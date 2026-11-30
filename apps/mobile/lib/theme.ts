@@ -15,6 +15,8 @@ export const colors = {
   trimYellow: "#f7ce46",
   trimTrack: "#6c6c6c",
   pill: "#2c2c2e",
+  // Not from Figma yet: a soft red that reads on black for form errors.
+  error: "#ff6b6b",
 };
 
 export const fonts = {

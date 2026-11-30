@@ -1,6 +1,7 @@
 import { createContext, ReactNode, useContext, useMemo, useState } from "react";
 
-// Demo data lives in memory: anything added is gone when the app restarts.
+// Diary entries live in memory for now: anything added is gone when the app restarts.
+// The profile part is filled from Supabase after sign-in (see lib/auth.tsx).
 
 export type Privacy = "public" | "private";
 export type Clip = { photo: number; start: number; end: number };
@@ -33,59 +34,6 @@ export type Profile = {
   handle: string;
   photoUri: string | null;
   artists: string[];
-};
-
-const SAMPLE_REVIEW =
-"I went to see Ryan Beatty at the Greek Theatre last week and it was AMAZING!!! The venue was beautiful and the whole crowd was singing along :))) ABSOLUTE MUST SEE!!!!";
-function sample(
-  id: string,
-  artist: string,
-  venue: string,
-  date: string,
-  source: number,
-  crop: { heightPercent?: number; topPercent?: number } = {},
-  extraMedia: number[] = [],
-): Entry {
-  return {
-    id,
-    artist,
-    venue,
-    date,
-    review: SAMPLE_REVIEW,
-    number: 0,
-    privacy: "private",
-    media: [source, ...extraMedia].map((image) => ({ kind: "image", source: image })),
-    thumbnail: { source, ...crop },
-  };
-}
-
-const SAMPLE_ENTRIES: Entry[] = [
-  sample("ryan-beatty", "Ryan Beatty", "Greek Theatre", "2026-09-28", require("../assets/images/thumb-ryan.png"), {}, [
-    require("../assets/images/hero-ryan-2.png"),
-  ]),
-  sample("kali-uchis", "Kali Uchis", "Intuit Dome", "2026-09-01", require("../assets/images/thumb-kali.png"), {
-    heightPercent: 163.04,
-    topPercent: -5.19,
-  }),
-  sample("playboi-carti", "Playboi Carti", "Crypto.com Arena", "2026-08-14", require("../assets/images/thumb-carti.png")),
-  sample("sabrina-carpenter", "Sabrina Carpenter", "Crypto.com Arena", "2026-07-28", require("../assets/images/thumb-sabrina.png"), {
-    heightPercent: 163.04,
-    topPercent: -5.19,
-  }),
-  sample("djo", "Djo", "Greek Theatre", "2026-07-20", require("../assets/images/thumb-djo.png")),
-  sample("lorde", "Lorde", "Kia Forum", "2026-07-01", require("../assets/images/thumb-lorde.png")),
-  sample("tate-mcrae", "Tate McRae", "Kia Forum", "2026-06-19", require("../assets/images/thumb-tate.png"), {
-    heightPercent: 162.23,
-    topPercent: -15.39,
-  }),
-].map((entry, index, all) => ({ ...entry, number: all.length - index })); // The oldest show is entry #1.
-
-const SAMPLE_PROFILE: Profile = {
-  phone: "",
-  name: "Edith Chang",
-  handle: "edithhchang",
-  photoUri: null,
-  artists: [],
 };
 
 const EMPTY_PROFILE: Profile = { phone: "", name: "", handle: "", photoUri: null, artists: [] };
@@ -126,11 +74,9 @@ type JournalContextValue = {
   draft: Draft;
   profile: Profile;
   nextEntryNumber: number;
-  // False until someone taps a welcome button. A page reload resets it, which sends the demo back to welcome.
-  started: boolean;
   updateProfile: (changes: Partial<Profile>) => void;
-  startNewAccount: () => void;
-  loadSampleAccount: () => void;
+  // Clears entries, draft and profile: on "get started" and on sign-out.
+  reset: () => void;
   startDraft: () => void;
   updateDraft: (changes: Partial<Draft>) => void;
   saveDraft: () => string;
@@ -143,7 +89,6 @@ export function JournalProvider({ children }: { children: ReactNode }) {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [profile, setProfile] = useState(EMPTY_PROFILE);
-  const [started, setStarted] = useState(false);
 
   const nextEntryNumber = entries.length + 1;
 
@@ -154,17 +99,11 @@ export function JournalProvider({ children }: { children: ReactNode }) {
       draft,
       profile,
       nextEntryNumber,
-      started,
       updateProfile: (changes) => setProfile((current) => ({ ...current, ...changes })),
-      startNewAccount: () => {
-        setStarted(true);
+      reset: () => {
         setEntries([]);
+        setDraft(EMPTY_DRAFT);
         setProfile(EMPTY_PROFILE);
-      },
-      loadSampleAccount: () => {
-        setStarted(true);
-        setEntries(SAMPLE_ENTRIES);
-        setProfile(SAMPLE_PROFILE);
       },
       startDraft: () => setDraft(EMPTY_DRAFT),
       updateDraft: (changes) => setDraft((current) => ({ ...current, ...changes })),
@@ -187,7 +126,7 @@ export function JournalProvider({ children }: { children: ReactNode }) {
       updateEntry: (id, changes) =>
         setEntries((current) => current.map((entry) => (entry.id === id ? { ...entry, ...changes } : entry))),
     }),
-    [entries, draft, profile, nextEntryNumber, started],
+    [entries, draft, profile, nextEntryNumber],
   );
 
   return <JournalContext.Provider value={value}>{children}</JournalContext.Provider>;

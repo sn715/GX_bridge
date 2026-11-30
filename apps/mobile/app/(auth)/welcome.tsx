@@ -25,7 +25,13 @@ const GAP = 3;
 export default function WelcomeScreen() {
   const width = useScreenWidth();
   const insets = useSafeAreaInsets();
-  const { startNewAccount, loadSampleAccount } = useJournal();
+  const { reset } = useJournal();
+  // New and returning people both sign in with a text code; after the code, the app sends
+  // new accounts through onboarding and returning ones to their diary.
+  const signIn = () => {
+    reset();
+    router.push("/phone");
+  };
 
   const tile = (width - GAP * 2) / 3;
   const collageHeight = tile * 3 + GAP * 2;
@@ -58,20 +64,8 @@ export default function WelcomeScreen() {
       </View>
 
       <View style={[sharedStyles.footer, { paddingBottom: Math.max(insets.bottom, 20) }]}>
-        <PrimaryButton
-          label="get started"
-          onPress={() => {
-            startNewAccount();
-            router.push("/phone");
-          }}
-        />
-        <TertiaryButton
-          label="i already have an account"
-          onPress={() => {
-            loadSampleAccount();
-            router.replace("/diary");
-          }}
-        />
+        <PrimaryButton label="get started" onPress={signIn} />
+        <TertiaryButton label="i already have an account" onPress={signIn} />
       </View>
     </View>
   );

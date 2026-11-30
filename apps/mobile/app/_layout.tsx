@@ -4,7 +4,8 @@ import { useFonts } from "expo-font";
 import { router, Stack, usePathname, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 
-import { JournalProvider, useJournal } from "../lib/journal";
+import { AuthProvider, useAuth } from "../lib/auth";
+import { JournalProvider } from "../lib/journal";
 import { PHONE, useIsFramed } from "../lib/screen";
 import { colors } from "../lib/theme";
 
@@ -18,30 +19,52 @@ export default function RootLayout() {
 
   return (
     <JournalProvider>
-      <StatusBar style="light" />
-      <PhoneFrame>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-          {/* The diary is home once onboarding is done, so swiping back can't return to sign-up. */}
-          <Stack.Screen name="(tabs)/diary/index" options={{ gestureEnabled: false }} />
-          {/* Swiping back from a saved entry would land on the finished form, so its back arrow goes to the diary instead. */}
-          <Stack.Screen name="entry/[id]" options={{ gestureEnabled: false }} />
-        </Stack>
-        <RestartOnReload />
-      </PhoneFrame>
+      <AuthProvider>
+        <StatusBar style="light" />
+        <PhoneFrame>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+            {/* The diary is home once onboarding is done, so swiping back can't return to sign-up. */}
+            <Stack.Screen name="(tabs)/diary/index" options={{ gestureEnabled: false }} />
+            {/* Swiping back from a saved entry would land on the finished form, so its back arrow goes to the diary instead. */}
+            <Stack.Screen name="entry/[id]" options={{ gestureEnabled: false }} />
+            {/* Signed in by now; going back means signing out, which the name screen's back arrow does. */}
+            <Stack.Screen name="(auth)/name" options={{ gestureEnabled: false }} />
+          </Stack>
+          <AuthGate />
+        </PhoneFrame>
+      </AuthProvider>
     </JournalProvider>
   );
 }
 
-// The demo's data lives in memory, so reloading the web page mid-flow would leave an empty screen. Start over at welcome instead.
-function RestartOnReload() {
-  const { started } = useJournal();
+const SIGN_IN_SCREENS = ["/", "/welcome", "/phone", "/verify"];
+// Signed in but no handle yet: onboarding isn't finished, so only these screens are allowed.
+const NEEDS_HANDLE_SCREENS = ["/name", "/handle"];
+
+// Sends people to the right place for their sign-in state, on launch and whenever it changes:
+// signed out → welcome; signed in without a handle → name; signed in and set up → diary.
+// The rest of onboarding (photo, artists, friends, done) is reachable once the handle is saved.
+function AuthGate() {
+  const { ready, session, account } = useAuth();
   const pathname = usePathname();
   const navigationReady = !!useRootNavigationState()?.key;
 
   useEffect(() => {
-    if (navigationReady && !started && pathname !== "/" && pathname !== "/welcome") router.replace("/welcome");
-  }, [navigationReady, started, pathname]);
+    if (!navigationReady || !ready) return;
+    const onSignIn = SIGN_IN_SCREENS.includes(pathname);
 
+    if (!session) {
+      if (!onSignIn) router.replace("/welcome");
+    } else if (!account?.username) {
+      if (!NEEDS_HANDLE_SCREENS.includes(pathname)) router.replace("/name");
+    } else if (onSignIn) {
+      if (router.canDismiss()) router.dismissAll();
+      router.replace("/diary");
+    }
+  }, [navigationReady, ready, session, account?.username, pathname]);
+
+  // Cover the screen until the saved session has loaded, so a signed-in person never sees welcome flash by.
+  if (!ready) return <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />;
   return null;
 }
 

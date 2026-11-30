@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RollPhoto } from "../../../components/RollPhoto";
 import { Divider, NavBar, sharedStyles } from "../../../components/ui";
+import { useAuth } from "../../../lib/auth";
 import { Entry, formatEntryDay, formatMonthHeading, useJournal } from "../../../lib/journal";
 import { colors, fonts, SCREEN_MARGIN } from "../../../lib/theme";
 
@@ -18,6 +19,7 @@ const MUTED_SMALL = 13.185;
 export default function DiaryScreen() {
   const insets = useSafeAreaInsets();
   const { entries, startDraft } = useJournal();
+  const { signOut } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const newConcert = () => {
@@ -26,16 +28,17 @@ export default function DiaryScreen() {
     router.push("/entry/media-select");
   };
 
+  // Signing out sends the app back to welcome (see the sign-in gate in _layout.tsx).
+  // Only the menu does this: the diary is home, so it has no back arrow that could sign someone out by accident.
   const leaveDiary = () => {
     setMenuOpen(false);
-    router.replace("/welcome");
+    signOut();
   };
 
   return (
     <View style={[sharedStyles.screen, { paddingTop: insets.top }]}>
       <NavBar
         title="diary"
-        onBack={leaveDiary}
         right={
           <Pressable hitSlop={16} accessibilityRole="button" accessibilityLabel="More options" onPress={() => setMenuOpen((open) => !open)}>
             <Text style={styles.menuIcon}>OOO</Text>

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 
-import { OnboardingScreen, PrimaryButton } from "../../components/ui";
+import { FieldNote, OnboardingScreen, PrimaryButton } from "../../components/ui";
+import { useAuth } from "../../lib/auth";
 import { formatDuration } from "../../lib/camera-roll";
 import { useJournal } from "../../lib/journal";
 import { colors, fonts } from "../../lib/theme";
@@ -10,11 +11,36 @@ import { colors, fonts } from "../../lib/theme";
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 30;
 
-// The demo doesn't check the code. Any 6 digits move on.
+// After a correct code there's no navigation here: the sign-in gate in _layout.tsx sees the new
+// session and sends new accounts to onboarding and returning ones to their diary.
 export default function VerifyScreen() {
   const { profile } = useJournal();
+  const { sendCode, verifyCode } = useAuth();
   const [code, setCode] = useState("");
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const verify = async (value: string) => {
+    setChecking(true);
+    setError(null);
+    const failure = await verifyCode(profile.phone, value);
+    if (failure) {
+      setChecking(false);
+      setError(failure);
+      setCode("");
+    }
+  };
+
+  const resend = async () => {
+    setSecondsLeft(RESEND_SECONDS);
+    setError(null);
+    setNotice(null);
+    const failure = await sendCode(profile.phone);
+    if (failure) setError(failure);
+    else setNotice("new code sent.");
+  };
 
   useEffect(() => {
     if (secondsLeft === 0) return;
@@ -30,7 +56,13 @@ export default function VerifyScreen() {
       title="enter the code"
       subtitle={`sent to ${displayPhone}.`}
       onBack={() => router.back()}
-      footer={<PrimaryButton label="verify" disabled={code.length < CODE_LENGTH} onPress={() => router.push("/name")} />}
+      footer={
+        <PrimaryButton
+          label={checking ? "checking…" : "verify"}
+          disabled={code.length < CODE_LENGTH || checking}
+          onPress={() => verify(code)}
+        />
+      }
     >
       <View style={styles.code}>
         {Array.from({ length: CODE_LENGTH }, (_, index) => (
@@ -46,15 +78,25 @@ export default function VerifyScreen() {
           maxLength={CODE_LENGTH}
           caretHidden
           value={code}
-          onChangeText={(text) => setCode(text.replace(/\D/g, ""))}
+          editable={!checking}
+          onChangeText={(text) => {
+            const digits = text.replace(/\D/g, "");
+            setCode(digits);
+            setError(null);
+            setNotice(null);
+            // Check as soon as the sixth digit lands, including when iOS autofills the code from Messages.
+            if (digits.length === CODE_LENGTH) verify(digits);
+          }}
           style={styles.hiddenInput}
         />
       </View>
 
+      <FieldNote text={error ?? notice} error={!!error} />
+
       {secondsLeft > 0 ? (
         <Text style={styles.resend}>resend in {formatDuration(secondsLeft)}</Text>
       ) : (
-        <Pressable accessibilityRole="button" onPress={() => setSecondsLeft(RESEND_SECONDS)}>
+        <Pressable accessibilityRole="button" onPress={resend}>
           <Text style={[styles.resend, styles.resendActive]}>resend code</Text>
         </Pressable>
       )}
