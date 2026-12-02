@@ -1,9 +1,11 @@
 import { ReactNode, useEffect } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { useFonts } from "expo-font";
-import { SpaceMono_400Regular, SpaceMono_700Bold } from "@expo-google-fonts/space-mono";
 import { router, Stack, usePathname, useRootNavigationState } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaInsetsContext } from "react-native-safe-area-context";
+
+import { HOME_INDICATOR_HEIGHT, HomeIndicatorMock, STATUS_BAR_HEIGHT, StatusBarMock } from "../components/DeviceChrome";
 
 import { JournalProvider, useJournal } from "../lib/journal";
 import { PHONE, useIsFramed } from "../lib/screen";
@@ -20,8 +22,10 @@ export default function RootLayout() {
     "NeueHaasDisplay-Roman": require("../assets/fonts/NeueHaasDisplayRoman.ttf"),
     "NeueHaasDisplay-Medium": require("../assets/fonts/NeueHaasDisplayMedium.ttf"),
     "NeueHaasDisplay-Bold": require("../assets/fonts/NeueHaasDisplayBold.ttf"),
-    "SpaceMono-Regular": SpaceMono_400Regular,
-    "SpaceMono-Bold": SpaceMono_700Bold,
+    // Bundled from assets rather than @expo-google-fonts: the web export puts package fonts under node_modules/,
+    // which Vercel leaves out of deployments, and the app waits on fonts before it draws anything.
+    "SpaceMono-Regular": require("../assets/fonts/SpaceMonoRegular.ttf"),
+    "SpaceMono-Bold": require("../assets/fonts/SpaceMonoBold.ttf"),
   });
 
   if (!fontsLoaded) return null;
@@ -68,13 +72,19 @@ function PhoneFrame({ children }: { children: ReactNode }) {
 
   return (
     <View style={styles.page}>
-      <View style={[styles.phone, { height: Math.min(PHONE.height, height - 48) + FRAME_BORDER * 2 }]}>{children}</View>
+      <View style={[styles.phone, { height: Math.min(PHONE.height, height - 48) + FRAME_BORDER * 2 }]}>
+        {/* The frame stands in for an iPhone, so screens lay out around a status bar and home indicator like on one. */}
+        <SafeAreaInsetsContext.Provider value={FRAME_INSETS}>{children}</SafeAreaInsetsContext.Provider>
+        <StatusBarMock />
+        <HomeIndicatorMock />
+      </View>
     </View>
   );
 }
 
 // Added outside the phone width so screens still get the full 393pt.
 const FRAME_BORDER = 1;
+const FRAME_INSETS = { top: STATUS_BAR_HEIGHT, bottom: HOME_INDICATOR_HEIGHT, left: 0, right: 0 };
 
 const styles = StyleSheet.create({
   page: {
